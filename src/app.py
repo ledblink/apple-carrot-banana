@@ -51,6 +51,21 @@ class App:
             + self.warning_fade_out
         )
 
+        self.info_active = False
+        self.info_start = 0
+
+        self.info_fade_in = 1500
+        self.info_hold = 4000
+        self.info_fade_out = 1500
+
+        self.info_total_duration = (
+            self.info_fade_in
+            + self.info_hold
+            + self.info_fade_out
+        )
+
+        self.info_font = pygame.font.SysFont("Arial", 14)
+
         if DEBUG:
             print("[App] Debug mode enabled.")
             print(f"[App] Resolution: {BASE_WIDTH}x{BASE_HEIGHT}")
@@ -198,34 +213,47 @@ class App:
                     self.change_language("pl")
 
     def update(self):
+        current_time = pygame.time.get_ticks()
+
         if self.warning_active:
-            elapsed = pygame.time.get_ticks() - self.warning_start
+            elapsed = current_time - self.warning_start
 
             if elapsed >= self.warning_total_duration:
                 self.warning_active = False
+                self.info_active = True
+                self.info_start = current_time
 
-    def get_warning_alpha(self):
-        elapsed = pygame.time.get_ticks() - self.warning_start
+        elif self.info_active:
+            elapsed = current_time - self.info_start
 
-        if elapsed < self.warning_fade_in:
-            return int((elapsed / self.warning_fade_in) * 255)
+            if elapsed >= self.info_total_duration:
+                self.info_active = False
 
-        if elapsed < self.warning_fade_in + self.warning_hold:
+    def get_fade_alpha(self, elapsed, fade_in, hold, fade_out):
+        if elapsed < fade_in:
+            return int((elapsed / fade_in) * 255)
+
+        if elapsed < fade_in + hold:
             return 255
 
-        fade_out_elapsed = (
-            elapsed - self.warning_fade_in - self.warning_hold
-        )
+        fade_out_elapsed = elapsed - fade_in - hold
 
         return max(
             0,
-            int(255 * (1 - fade_out_elapsed / self.warning_fade_out))
+            int(255 * (1 - fade_out_elapsed / fade_out))
         )
 
     def draw_warning(self):
         self.screen.fill((0, 0, 0))
 
-        alpha = self.get_warning_alpha()
+        elapsed = pygame.time.get_ticks() - self.warning_start
+
+        alpha = self.get_fade_alpha(
+            elapsed,
+            self.warning_fade_in,
+            self.warning_hold,
+            self.warning_fade_out
+        )
 
         screen_width, screen_height = self.screen.get_size()
 
@@ -234,7 +262,6 @@ class App:
             screen_height / BASE_HEIGHT
         )
 
-        offset_x = (screen_width - BASE_WIDTH * scale) / 2
         offset_y = (screen_height - BASE_HEIGHT * scale) / 2
 
         title_font = pygame.font.SysFont(
@@ -257,7 +284,7 @@ class App:
 
         title_rect = title.get_rect(
             center=(
-                int(screen_width / 2),
+                screen_width // 2,
                 int(offset_y + 105 * scale)
             )
         )
@@ -304,11 +331,53 @@ class App:
             self.screen.blit(surface, rect)
             message_y += int(21 * scale)
 
+    def draw_info(self):
+        self.screen.fill((0, 0, 0))
+
+        elapsed = pygame.time.get_ticks() - self.info_start
+
+        alpha = self.get_fade_alpha(
+            elapsed,
+            self.info_fade_in,
+            self.info_hold,
+            self.info_fade_out
+        )
+
+        message = self.localization.get("info.open_source")
+
+        screen_width, screen_height = self.screen.get_size()
+
+        scale = min(
+            screen_width / BASE_WIDTH,
+            screen_height / BASE_HEIGHT
+        )
+
+        font = pygame.font.SysFont(
+            "Arial",
+            max(1, int(14 * scale))
+        )
+
+        surface = font.render(
+            message,
+            True,
+            (170, 170, 170)
+        )
+
+        surface.set_alpha(alpha)
+
+        rect = surface.get_rect(
+            center=(screen_width // 2, screen_height // 2)
+        )
+
+        self.screen.blit(surface, rect)
+
     def render(self):
         self.screen.fill((0, 0, 0))
 
         if self.warning_active:
             self.draw_warning()
+        elif self.info_active:
+            self.draw_info()
 
         pygame.display.flip()
 

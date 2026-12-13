@@ -3,5 +3,5 @@
 
     "warning.title": "OSTRZEŻENIE",
     "warning.message": "Gra zawiera celowo frustrujące wyzwania platformowe i może wywoływać irytację. Twórcy nie odpowiadają za szkody wynikające z niewłaściwego użytkowania gry. Nie uderzaj, nie rzucaj ani nie niszcz prawdziwego sprzętu. Zrób przerwę, jeśli poczujesz frustrację.",
-    "warning.continue": "Naciśnij dowolny klawisz, aby kontynuować"
+    "info.open_source": "Ten projekt jest open source. Jeśli Ci się podoba, rozważ danie mu gwiazdki na GitHubie!"
 }

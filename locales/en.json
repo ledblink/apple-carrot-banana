@@ -3,5 +3,5 @@
 
     "warning.title": "WARNING",
     "warning.message": "This game contains deliberately frustrating platforming challenges and may cause frustration. The developers are not responsible for damage resulting from misuse of the game. Do not hit, throw or otherwise damage real hardware. Take a break if you get frustrated.",
-    "warning.continue": "Press any key to continue"
+    "info.open_source": "This project is open source. If you like it, consider giving it a star on GitHub!"
 }
