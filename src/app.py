@@ -17,7 +17,6 @@ class App:
         pygame.init()
 
         self.config = self.load_config()
-
         self.localization = Localization(DEFAULT_LANGUAGE)
 
         configured_language = self.config.get("language", DEFAULT_LANGUAGE)
@@ -25,10 +24,7 @@ class App:
         if configured_language in self.localization.translations:
             self.localization.set_language(configured_language)
         else:
-            print(
-                f"[App] Invalid language '{configured_language}'. "
-                f"Using '{DEFAULT_LANGUAGE}'."
-            )
+            print(f"[App] Invalid language '{configured_language}'. Using '{DEFAULT_LANGUAGE}'.")
             self.config["language"] = DEFAULT_LANGUAGE
 
         self.display_mode = self.config["display_mode"]
@@ -37,11 +33,7 @@ class App:
         self.screen = None
         self.set_display_mode()
 
-        self.canvas = pygame.Surface((BASE_WIDTH, BASE_HEIGHT))
-
-        pygame.display.set_caption(
-            self.localization.get("game.title")
-        )
+        pygame.display.set_caption(self.localization.get("game.title"))
 
         self.clock = pygame.time.Clock()
         self.running = True
@@ -57,16 +49,6 @@ class App:
             self.warning_fade_in
             + self.warning_hold
             + self.warning_fade_out
-        )
-
-        self.warning_title_font = pygame.font.SysFont(
-            "Arial", 48, bold=True
-        )
-        self.warning_message_font = pygame.font.SysFont(
-            "Arial", 15
-        )
-        self.warning_continue_font = pygame.font.SysFont(
-            "Arial", 13
         )
 
         if DEBUG:
@@ -139,10 +121,7 @@ class App:
             info = pygame.display.Info()
             size = (info.current_w, info.current_h)
 
-            self.screen = pygame.display.set_mode(
-                size,
-                pygame.FULLSCREEN
-            )
+            self.screen = pygame.display.set_mode(size, pygame.FULLSCREEN)
         else:
             self.screen = pygame.display.set_mode(
                 self.window_size,
@@ -185,11 +164,7 @@ class App:
     def change_language(self, language):
         if self.localization.set_language(language):
             self.config["language"] = language
-
-            pygame.display.set_caption(
-                self.localization.get("game.title")
-            )
-
+            pygame.display.set_caption(self.localization.get("game.title"))
             self.save_config()
 
     def run(self):
@@ -197,7 +172,6 @@ class App:
             self.handle_events()
             self.update()
             self.render()
-
             self.clock.tick(TARGET_FPS)
 
         self.quit()
@@ -223,9 +197,6 @@ class App:
                 elif event.key == pygame.K_2:
                     self.change_language("pl")
 
-                elif self.warning_active:
-                    self.warning_active = False
-
     def update(self):
         if self.warning_active:
             elapsed = pygame.time.get_ticks() - self.warning_start
@@ -237,38 +208,61 @@ class App:
         elapsed = pygame.time.get_ticks() - self.warning_start
 
         if elapsed < self.warning_fade_in:
-            return int(
-                (elapsed / self.warning_fade_in) * 255
-            )
+            return int((elapsed / self.warning_fade_in) * 255)
 
         if elapsed < self.warning_fade_in + self.warning_hold:
             return 255
 
         fade_out_elapsed = (
-            elapsed
-            - self.warning_fade_in
-            - self.warning_hold
+            elapsed - self.warning_fade_in - self.warning_hold
         )
 
         return max(
             0,
-            int(
-                255
-                * (1 - fade_out_elapsed / self.warning_fade_out)
-            )
+            int(255 * (1 - fade_out_elapsed / self.warning_fade_out))
         )
 
     def draw_warning(self):
-        self.canvas.fill((0, 0, 0))
+        self.screen.fill((0, 0, 0))
 
         alpha = self.get_warning_alpha()
 
-        title = self.warning_title_font.render(
+        screen_width, screen_height = self.screen.get_size()
+
+        scale = min(
+            screen_width / BASE_WIDTH,
+            screen_height / BASE_HEIGHT
+        )
+
+        offset_x = (screen_width - BASE_WIDTH * scale) / 2
+        offset_y = (screen_height - BASE_HEIGHT * scale) / 2
+
+        title_font = pygame.font.SysFont(
+            "Arial",
+            max(1, int(48 * scale)),
+            bold=True
+        )
+
+        message_font = pygame.font.SysFont(
+            "Arial",
+            max(1, int(15 * scale))
+        )
+
+        title = title_font.render(
             self.localization.get("warning.title"),
             True,
             (255, 255, 255)
         )
         title.set_alpha(alpha)
+
+        title_rect = title.get_rect(
+            center=(
+                int(screen_width / 2),
+                int(offset_y + 105 * scale)
+            )
+        )
+
+        self.screen.blit(title, title_rect)
 
         message = self.localization.get("warning.message")
         words = message.split()
@@ -276,12 +270,12 @@ class App:
         lines = []
         current_line = ""
 
-        max_width = 560
+        max_width = int(560 * scale)
 
         for word in words:
             test_line = f"{current_line} {word}".strip()
 
-            if self.warning_message_font.size(test_line)[0] <= max_width:
+            if message_font.size(test_line)[0] <= max_width:
                 current_line = test_line
             else:
                 if current_line:
@@ -292,74 +286,29 @@ class App:
         if current_line:
             lines.append(current_line)
 
-        message_surfaces = []
+        message_y = int(offset_y + 165 * scale)
 
         for line in lines:
-            surface = self.warning_message_font.render(
+            surface = message_font.render(
                 line,
                 True,
                 (210, 210, 210)
             )
 
             surface.set_alpha(alpha)
-            message_surfaces.append(surface)
 
-        continue_text = self.warning_continue_font.render(
-            self.localization.get("warning.continue"),
-            True,
-            (130, 130, 130)
-        )
-        continue_text.set_alpha(alpha)
-
-        title_rect = title.get_rect(
-            center=(BASE_WIDTH // 2, 105)
-        )
-
-        self.canvas.blit(title, title_rect)
-
-        message_y = 165
-
-        for surface in message_surfaces:
             rect = surface.get_rect(
-                center=(BASE_WIDTH // 2, message_y)
+                center=(screen_width // 2, message_y)
             )
 
-            self.canvas.blit(surface, rect)
-            message_y += 21
-
-        continue_rect = continue_text.get_rect(
-            center=(BASE_WIDTH // 2, 310)
-        )
-
-        self.canvas.blit(continue_text, continue_rect)
+            self.screen.blit(surface, rect)
+            message_y += int(21 * scale)
 
     def render(self):
-        self.canvas.fill((0, 0, 0))
+        self.screen.fill((0, 0, 0))
 
         if self.warning_active:
             self.draw_warning()
-
-        self.screen.fill((0, 0, 0))
-
-        screen_width, screen_height = self.screen.get_size()
-
-        scale = min(
-            screen_width / BASE_WIDTH,
-            screen_height / BASE_HEIGHT
-        )
-
-        scaled_width = int(BASE_WIDTH * scale)
-        scaled_height = int(BASE_HEIGHT * scale)
-
-        scaled_canvas = pygame.transform.scale(
-            self.canvas,
-            (scaled_width, scaled_height)
-        )
-
-        x = (screen_width - scaled_width) // 2
-        y = (screen_height - scaled_height) // 2
-
-        self.screen.blit(scaled_canvas, (x, y))
 
         pygame.display.flip()
 
